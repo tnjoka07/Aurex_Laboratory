@@ -47,6 +47,12 @@ const routes: { id: Route; label: string }[] = [
 ];
 
 const primary: Route[] = ["home", "about", "services", "compliance", "international", "news"];
+const heroSlides = [
+  { file: "mining-machinery.png", alt: "Excavator working at an open-pit mining site", caption: "Open-pit operations · representative imagery" },
+  { file: "mining-investment-event.png", alt: "Speaker at a mining investment conference in Nairobi", caption: "Mining partnerships · representative imagery" },
+  { file: "mineral-processing-fieldwork.png", alt: "Workers sorting material at a mineral processing site", caption: "Mineral processing · representative imagery" },
+  { file: "mining-sector-speaker.png", alt: "Speaker wearing a hard hat and reflective vest at an outdoor mining event", caption: "Industry voices · representative imagery" },
+] as const;
 type CookiePreferences = { necessary: true; functional: boolean; analytics: boolean; marketing: boolean };
 const essentialOnly: CookiePreferences = { necessary: true, functional: false, analytics: false, marketing: false };
 const acceptAllCookies: CookiePreferences = { necessary: true, functional: true, analytics: true, marketing: true };
@@ -146,6 +152,31 @@ function PageHero({ eyebrow, title, intro }: { eyebrow: string; title: string; i
 }
 
 function HomePage() {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isSlideshowPaused, setIsSlideshowPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotionPreference = () => setPrefersReducedMotion(motionPreference.matches);
+    updateMotionPreference();
+    motionPreference.addEventListener("change", updateMotionPreference);
+    return () => motionPreference.removeEventListener("change", updateMotionPreference);
+  }, []);
+
+  useEffect(() => {
+    if (isSlideshowPaused || prefersReducedMotion) return;
+    const interval = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % heroSlides.length);
+    }, 6500);
+    return () => window.clearInterval(interval);
+  }, [isSlideshowPaused, prefersReducedMotion]);
+
+  function moveSlide(direction: number) {
+    setIsSlideshowPaused(true);
+    setActiveSlide((current) => (current + direction + heroSlides.length) % heroSlides.length);
+  }
+
   function moveHero(event: ReactPointerEvent<HTMLElement>) {
     if (event.pointerType === "touch" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -163,7 +194,19 @@ function HomePage() {
   return (
     <>
       <section className="home-hero" onPointerMove={moveHero} onPointerLeave={resetHero}>
-        <img className="home-hero-image" src={`${import.meta.env.BASE_URL}industry/mining-machinery.png`} alt="Large excavator working at an open-pit mining site" fetchPriority="high" />
+        <div className="home-hero-slides" role="img" aria-label={heroSlides[activeSlide].alt}>
+          {heroSlides.map((slide, index) => (
+            <img
+              key={slide.file}
+              className={`home-hero-image${activeSlide === index ? " is-active" : ""}`}
+              src={`${import.meta.env.BASE_URL}industry/${slide.file}`}
+              alt=""
+              aria-hidden="true"
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchPriority={index === 0 ? "high" : "auto"}
+            />
+          ))}
+        </div>
         <div className="home-hero-shade" aria-hidden="true" />
         <div className="home-hero-content">
           <p className="home-hero-eyebrow"><span />Kenya · Precious Metals<span /></p>
@@ -172,7 +215,27 @@ function HomePage() {
           <div className="actions home-hero-actions"><ButtonLink route="services">Explore our services <span>→</span></ButtonLink><ButtonLink route="compliance" secondary>Licensing & compliance</ButtonLink></div>
           <a className="home-hero-scroll" href="#home-content">SCROLL <svg aria-hidden="true" viewBox="0 0 24 28"><path d="M12 2v20m-7-7 7 7 7-7" /></svg></a>
         </div>
-        <p className="home-hero-caption">Representative mining landscape</p>
+        <div className="home-hero-controls" role="group" aria-label="Hero slideshow controls">
+          <button type="button" aria-label="Previous hero image" onClick={() => moveSlide(-1)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+          </button>
+          <span className="home-hero-slide-count" aria-hidden="true">{String(activeSlide + 1).padStart(2, "0")} / {String(heroSlides.length).padStart(2, "0")}</span>
+          <button
+            type="button"
+            aria-label={prefersReducedMotion ? "Automatic slideshow disabled by reduced-motion preference" : isSlideshowPaused ? "Resume automatic slideshow" : "Pause automatic slideshow"}
+            aria-pressed={isSlideshowPaused || prefersReducedMotion}
+            disabled={prefersReducedMotion}
+            onClick={() => setIsSlideshowPaused((paused) => !paused)}
+          >
+            {isSlideshowPaused || prefersReducedMotion
+              ? <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z" /></svg>
+              : <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg>}
+          </button>
+          <button type="button" aria-label="Next hero image" onClick={() => moveSlide(1)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <p className="home-hero-caption">{heroSlides[activeSlide].caption}</p>
       </section>
       <section id="home-content" aria-label="Our three pillars" className="border-b border-[#ddd7ca] bg-[#f5f2ea]">
         <div className="shell grid md:grid-cols-3">
