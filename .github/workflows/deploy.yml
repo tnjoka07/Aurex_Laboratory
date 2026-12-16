@@ -1,4 +1,4 @@
-name: Build and deploy Aurex site
+name: Build and publish Aurex site
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aurex-site-${{ github.ref }}
+  group: aurex-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -38,29 +38,23 @@ jobs:
       - name: Build site
         run: npm run build
 
-      - name: Restore FTPS deployment state
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.NAMECHEAP_DEPLOY_ENABLED == 'true' }}
-        uses: actions/cache@v4
+      - name: Upload GitHub Pages artifact
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@v3
         with:
-          path: .ftp-deploy-sync-state.json
-          key: aurex-ftps-state-${{ github.sha }}
-          restore-keys: |
-            aurex-ftps-state-
+          path: dist/
 
-      - name: Deploy to Namecheap cPanel over FTPS
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.NAMECHEAP_DEPLOY_ENABLED == 'true' }}
-        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
-        with:
-          server: ${{ secrets.NAMECHEAP_FTP_SERVER }}
-          username: ${{ secrets.NAMECHEAP_FTP_USERNAME }}
-          password: ${{ secrets.NAMECHEAP_FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          local-dir: dist/
-          server-dir: ${{ secrets.NAMECHEAP_FTP_SERVER_DIR }}
-          state-name: .ftp-deploy-sync-state.json
-          dangerous-clean-slate: "false"
-
-      - name: Explain skipped deployment
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.NAMECHEAP_DEPLOY_ENABLED != 'true' }}
-        run: echo "::notice title=Deployment not enabled::Build passed. Configure the Namecheap FTPS secrets and set the NAMECHEAP_DEPLOY_ENABLED repository variable to true to publish."
+  deploy:
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
