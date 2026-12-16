@@ -1,0 +1,11 @@
+{
+  "title": "aurexlabs",
+  "description": "Delivers a visually authentic website replica based on provided images, enabling users to experience a realistic and accurate web design preview.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
