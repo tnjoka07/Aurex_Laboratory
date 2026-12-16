@@ -1,0 +1,66 @@
+name: Build and deploy Aurex site
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurex-site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: ./node_modules/.bin/tsc --noEmit
+
+      - name: Build site
+        run: npm run build
+
+      - name: Restore FTPS deployment state
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.NAMECHEAP_DEPLOY_ENABLED == 'true' }}
+        uses: actions/cache@v4
+        with:
+          path: .ftp-deploy-sync-state.json
+          key: aurex-ftps-state-${{ github.sha }}
+          restore-keys: |
+            aurex-ftps-state-
+
+      - name: Deploy to Namecheap cPanel over FTPS
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.NAMECHEAP_DEPLOY_ENABLED == 'true' }}
+        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
+        with:
+          server: ${{ secrets.NAMECHEAP_FTP_SERVER }}
+          username: ${{ secrets.NAMECHEAP_FTP_USERNAME }}
+          password: ${{ secrets.NAMECHEAP_FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: dist/
+          server-dir: ${{ secrets.NAMECHEAP_FTP_SERVER_DIR }}
+          state-name: .ftp-deploy-sync-state.json
+          dangerous-clean-slate: "false"
+
+      - name: Explain skipped deployment
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.NAMECHEAP_DEPLOY_ENABLED != 'true' }}
+        run: echo "::notice title=Deployment not enabled::Build passed. Configure the Namecheap FTPS secrets and set the NAMECHEAP_DEPLOY_ENABLED repository variable to true to publish."

@@ -1,8 +1,8 @@
 {
-  "title": "aurexlabs",
-  "description": "Delivers a visually authentic website replica based on provided images, enabling users to experience a realistic and accurate web design preview.",
+  "title": "AUREX Laboratories | Precious Metals Trade in Kenya",
+  "description": "AUREX Laboratories Limited supports documented precious-metals trade, gold verification coordination, responsible sourcing, and compliance-led transaction planning in Kenya.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,
