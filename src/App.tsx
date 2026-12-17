@@ -1,6 +1,7 @@
 import { FormEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { divisions as services, email, guides, permit, permitStatus, pillars } from "./corporate";
 import { cookieInventory, legalPolicies, policyRevisionDate, PolicyBlock } from "./legal";
+import { siteRoutes } from "./siteRoutes";
 
 type Route =
   | "home"
@@ -125,17 +126,25 @@ function Brand({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function routeFromHash(): Route {
-  const candidate = window.location.hash.replace(/^#\/?/, "").split("/")[0] as Route;
-  return routes.some((route) => route.id === candidate) ? candidate : "home";
+function routeHref(route: Route): string {
+  const base = import.meta.env.BASE_URL;
+  return route === "home" ? base : `${base}${route}/`;
 }
 
-function navigate(route: Route) {
-  window.location.hash = `/${route}`;
+function routeFromLocation(): Route {
+  const hashCandidate = window.location.hash.replace(/^#\/?/, "").split("/")[0] as Route;
+  if (window.location.hash && routes.some((route) => route.id === hashCandidate)) return hashCandidate;
+
+  const basePath = new URL(import.meta.env.BASE_URL, window.location.origin).pathname;
+  const relativePath = window.location.pathname.startsWith(basePath)
+    ? window.location.pathname.slice(basePath.length)
+    : window.location.pathname.replace(/^\/+/, "");
+  const pathCandidate = relativePath.replace(/\/+$/, "") as Route;
+  return routes.some((route) => route.id === pathCandidate) ? pathCandidate : "home";
 }
 
 function RouteLink({ route, children, className = "", ariaLabel, current, onClick }: { route: Route; children: ReactNode; className?: string; ariaLabel?: string; current?: boolean; onClick?: () => void }) {
-  return <a href={`#/${route}`} className={className} aria-label={ariaLabel} aria-current={current ? "page" : undefined} onClick={onClick}>{children}</a>;
+  return <a href={routeHref(route)} className={className} aria-label={ariaLabel} aria-current={current ? "page" : undefined} onClick={onClick}>{children}</a>;
 }
 
 function ButtonLink({ route, children, secondary = false }: { route: Route; children: ReactNode; secondary?: boolean }) {
@@ -666,7 +675,7 @@ function downloadPolicyMarkdown(page: keyof typeof legalPolicies) {
     `Email: ${email}`,
     `**Effective Date:** ${policyRevisionDate}  \n**Last Updated:** ${policyRevisionDate}`,
   ];
-  const relatedLinks = related.map(([key, title]) => `[${title}](https://www.aurexlaboratories.com/#/${key})`).join(" · ");
+  const relatedLinks = related.map(([key, title]) => `[${title}](https://www.aurexlaboratories.com/${key}/)`).join(" · ");
   const markdown = [
     `# ${policy.title.toUpperCase()}`,
     ...metadata,
@@ -935,7 +944,7 @@ const pages: Partial<Record<Route, () => ReactNode>> = {
 };
 
 export default function App() {
-  const [route, setRoute] = useState<Route>(routeFromHash);
+  const [route, setRoute] = useState<Route>(routeFromLocation);
   const main = useRef<HTMLElement>(null);
   const initial = useRef(true);
   const [cookieConsent, setCookieConsent] = useState(loadCookiePreferences);
@@ -954,14 +963,21 @@ export default function App() {
   }
 
   useEffect(() => {
-    const update = () => { setRoute(routeFromHash()); window.scrollTo({ top: 0, behavior: "instant" }); };
-    window.addEventListener("hashchange", update);
-    if (!window.location.hash) navigate("home");
-    return () => window.removeEventListener("hashchange", update);
+    const update = () => { setRoute(routeFromLocation()); window.scrollTo({ top: 0, behavior: "instant" }); };
+    window.addEventListener("popstate", update);
+    if (window.location.hash.startsWith("#/")) {
+      window.history.replaceState(null, "", routeHref(route));
+    }
+    return () => window.removeEventListener("popstate", update);
   }, []);
   useEffect(() => {
+    const metadata = siteRoutes.find((item) => item.id === route);
     const label = routes.find((item) => item.id === route)?.label;
-    document.title = `${label} | AUREX Laboratories`;
+    document.title = metadata?.title ?? `${label} | AUREX Laboratories`;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (metadata && description) description.content = metadata.description;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (metadata && canonical) canonical.href = new URL(metadata.path, window.location.origin).toString();
     if (!initial.current) main.current?.focus({ preventScroll: true });
     initial.current = false;
   }, [route]);

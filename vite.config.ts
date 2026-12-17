@@ -1,9 +1,11 @@
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
+import { siteRoutes } from './src/siteRoutes'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -21,6 +23,7 @@ export default defineConfig(({ mode }) => {
 react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
+      staticRoutePages(),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -49,6 +52,50 @@ react(),
     },
   }
 })
+
+function staticRoutePages(): Plugin {
+  return {
+    name: 'aurex-static-route-pages',
+    apply: 'build',
+    async writeBundle(options) {
+      const outputDirectory = path.resolve(options.dir ?? 'dist')
+      const indexPath = path.join(outputDirectory, 'index.html')
+      let template: string
+      try {
+        template = await readFile(indexPath, 'utf8')
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error)
+        throw new Error(`Could not generate AUREX route pages: unable to read ${indexPath}: ${detail}`)
+      }
+
+      if (!template) {
+        throw new Error('Could not generate AUREX route pages: build index.html asset is missing')
+      }
+
+      for (const route of siteRoutes) {
+        if (route.id === 'home') continue
+
+        const title = escapeHtmlAttribute(route.title)
+        const description = escapeHtmlAttribute(route.description)
+        const canonical = `https://www.aurexlaboratories.com${route.path}`
+        const html = template
+          .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
+          .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${description}">`)
+          .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${title}">`)
+          .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${description}">`)
+          .replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${canonical}" />`)
+
+        const routeDirectory = path.join(outputDirectory, route.id)
+        await mkdir(routeDirectory, { recursive: true })
+        await writeFile(path.join(routeDirectory, 'index.html'), html)
+      }
+    },
+  }
+}
+
+function escapeHtmlAttribute(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
 
 type FigmaSiteConfiguration = {
   title?: string
