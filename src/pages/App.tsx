@@ -1,7 +1,11 @@
 import { FormEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, useEffect, useRef, useState } from "react";
-import { divisions as services, email, guides, permit, permitStatus, pillars } from "./corporate";
-import { cookieInventory, legalPolicies, policyRevisionDate, PolicyBlock } from "./legal";
-import { siteRoutes } from "./siteRoutes";
+import { Brand } from "../components/Brand";
+import { Icon, type IconName } from "../components/Icon";
+import { Photo } from "../components/Photo";
+import { divisions as services, email, guides, permit, permitStatus, pillars } from "../data/corporate";
+import { industryAssetUrl } from "../data/assets";
+import { cookieInventory, legalPolicies, policyRevisionDate, PolicyBlock } from "../data/legal";
+import { siteRoutes } from "../data/siteRoutes";
 
 type Route =
   | "home"
@@ -17,18 +21,6 @@ type Route =
   | typeof services[number]["route"]
   | keyof typeof guides
   | keyof typeof legalPolicies;
-
-type IconName =
-  | "target"
-  | "shield"
-  | "gear"
-  | "globe"
-  | "bars"
-  | "atom"
-  | "mountain"
-  | "building"
-  | "flask"
-  | "check";
 
 const routes: { id: Route; label: string }[] = [
   { id: "home", label: "Home" },
@@ -50,8 +42,6 @@ const routes: { id: Route; label: string }[] = [
 ];
 
 const primary: Route[] = ["home", "about", "services", "compliance", "international", "news"];
-const industryAssetRevision = "20261217-lfs";
-const industryAssetUrl = (file: string) => `${import.meta.env.BASE_URL}industry/${file}?v=${industryAssetRevision}`;
 const heroSlides = [
   { file: "mining-machinery.png", alt: "Excavator working at an open-pit mining site", caption: "Open-pit operations · representative imagery" },
   { file: "mining-investment-event.png", alt: "Speaker at a mining investment conference in Nairobi", caption: "Mining partnerships · representative imagery" },
@@ -88,43 +78,12 @@ function loadCookiePreferences(): { preferences: CookiePreferences | null; stora
   }
 }
 
-function Photo({ name, alt, eager = false }: { name: string; alt: string; eager?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  return failed ? <div className="grid h-full min-h-32 w-full place-items-center bg-[#1c3042] p-5 text-center text-sm text-white">Industry photo unavailable</div>
-    : <img src={industryAssetUrl(`${name}.jpg`)} alt={alt} loading={eager ? "eager" : "lazy"} onError={() => setFailed(true)} />;
-}
-
 const qualityItems = [
   ["Traceable samples", "Unique identification and documented custody from receipt through reporting."],
   ["Controlled methods", "Approved procedures, review points and method-specific quality controls."],
   ["Competent personnel", "Role-based authorization, training records and ongoing competency assessment."],
   ["Defensible results", "Technical review, controlled reporting and retained analytical records."],
 ];
-
-function Icon({ name, size = 36 }: { name: IconName; size?: number }) {
-  const p = { width: size, height: size, viewBox: "0 0 48 48", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  const shapes: Record<IconName, ReactNode> = {
-    target: <><circle cx="24" cy="24" r="15" /><circle cx="24" cy="24" r="7" /><path d="M24 4v8M24 36v8M4 24h8M36 24h8" /></>,
-    shield: <><path d="M24 4 39 10v11c0 10-6 18-15 23C15 39 9 31 9 21V10l15-6Z" /><path d="m17 24 5 5 10-12" /></>,
-    gear: <><circle cx="24" cy="24" r="7" /><path d="m20 5-1 6-5 2-5-3-4 7 5 4v6l-5 4 4 7 6-3 5 2 1 6h8l1-6 5-2 5 3 4-7-5-4v-6l5-4-4-7-6 3-5-2-1-6h-8Z" /></>,
-    globe: <><circle cx="24" cy="24" r="19" /><path d="M5 24h38M24 5c6 5 9 12 9 19s-3 14-9 19c-6-5-9-12-9-19s3-14 9-19ZM9 14h30M9 34h30" /></>,
-    bars: <><path d="M7 34h34l-4 7H11l-4-7ZM12 16h12l-3 6H9l3-6Zm15-8h12l-3 6H24l3-6Z" /><path d="m8 31 8-10 8 10 8-10 8 10" /></>,
-    atom: <><circle cx="24" cy="24" r="3" fill="currentColor" /><ellipse cx="24" cy="24" rx="19" ry="8" /><ellipse cx="24" cy="24" rx="19" ry="8" transform="rotate(60 24 24)" /><ellipse cx="24" cy="24" rx="19" ry="8" transform="rotate(120 24 24)" /></>,
-    mountain: <><path d="m4 39 14-24 7 12 5-8 14 20H4Z" /><path d="m14 22 4 4 3-4M27 25l3 3 3-4" /></>,
-    building: <><path d="M7 40h34M11 36h26M14 18v18M22 18v18M30 18v18M38 18v18M9 15h30L24 6 9 15Z" /></>,
-    flask: <><path d="M18 5h12M21 5v14L9 39c-1 2 1 4 3 4h24c2 0 4-2 3-4L27 19V5" /><path d="M15 32h18" /></>,
-    check: <><circle cx="24" cy="24" r="19" /><path d="m15 24 6 6 13-14" /></>,
-  };
-  return <svg {...p} aria-hidden="true">{shapes[name]}</svg>;
-}
-
-function Brand({ compact = false }: { compact?: boolean }) {
-  return (
-    <RouteLink route="home" className={`brand ${compact ? "compact" : ""}`} ariaLabel="AUREX Laboratories home">
-      <img className="brand-logo" src={`${import.meta.env.BASE_URL}brand/aurex-lockup-horizontal-gold-ivory.svg`} alt="AUREX Laboratories" />
-    </RouteLink>
-  );
-}
 
 function routeHref(route: Route): string {
   const base = import.meta.env.BASE_URL;

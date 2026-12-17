@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
-import { siteRoutes } from './src/siteRoutes'
+import { siteRoutes } from './src/data/siteRoutes'
 
 
 // Vite config — https://vitejs.dev/config/
