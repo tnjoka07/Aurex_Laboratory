@@ -32,6 +32,9 @@ react(),
     },
     server: {
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
+      allowedHosts: [
+      'absence-fructose-sandpaper.ngrok-free.dev',
+      ],
       port: parseInt(process.env.PORT || '8555'),
       strictPort: true,
       watch: {

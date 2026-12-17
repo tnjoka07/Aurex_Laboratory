@@ -1,5 +1,6 @@
 import { FormEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { divisions as services, email, guides, permit, permitStatus, pillars } from "./corporate";
+import { cookieInventory, legalPolicies, policyRevisionDate, PolicyBlock } from "./legal";
 
 type Route =
   | "home"
@@ -13,7 +14,8 @@ type Route =
   | "compliance"
   | "responsible"
   | typeof services[number]["route"]
-  | keyof typeof guides;
+  | keyof typeof guides
+  | keyof typeof legalPolicies;
 
 type IconName =
   | "target"
@@ -41,9 +43,9 @@ const routes: { id: Route; label: string }[] = [
   ...services.filter(({ route }) => route !== "international").map(({ route, title }) => ({ id: route, label: title })),
   { id: "suppliers", label: "For Suppliers" },
   { id: "buyers", label: "For Buyers" },
-  { id: "privacy", label: "Privacy Notice" },
+  { id: "privacy", label: "Privacy Policy" },
   { id: "cookies", label: "Cookie Policy" },
-  { id: "terms", label: "Website Terms" },
+  { id: "terms", label: "Terms & Code of Conduct" },
 ];
 
 const primary: Route[] = ["home", "about", "services", "compliance", "international", "news"];
@@ -566,7 +568,7 @@ function ContactPage() {
           <label>Requested service<select name="service" required defaultValue=""><option value="" disabled>Select a service</option>{services.map((service) => <option key={service.title}>{service.title}</option>)}<option>Licence or corporate document request</option><option>Certificate or report verification</option><option>General enquiry</option></select></label>
           <label>Project information<textarea name="details" rows={5} maxLength={1400} required placeholder="Material, estimated quantity, location, objective and target timing" /></label>
           <label className="consent min-h-11 cursor-pointer"><input type="checkbox" name="consent" required /> <span>I agree to share these details with AUREX for this enquiry.</span></label>
-          <RouteLink route="privacy" className="inline-flex min-h-11 items-center self-start underline">Read our privacy notice</RouteLink>
+          <RouteLink route="privacy" className="inline-flex min-h-11 items-center self-start underline">Read our Privacy Policy</RouteLink>
           {!webhook && <p>Email delivery: this form prepares a draft. You send it from your email app.</p>}
           <button className="button button-gold" disabled={submitting}>{submitting ? "Submitting…" : webhook ? "Submit enquiry" : "Prepare email enquiry"}</button>
           <div role="status">{feedback === "sent" && <div className="success"><Icon name="check" size={24} /><span>Your enquiry was accepted by the submission service.</span></div>}{feedback === "error" && <p className="text-[#a33b35]">Online delivery could not be confirmed. You can send the enquiry by email instead.</p>}{draft && <div className="mt-2 border-l-4 border-[#c9a45c] bg-[#f5f2ea] p-4"><p>Draft ready. Nothing has been sent from this draft.</p><a className="inline-flex min-h-11 items-center font-bold underline" href={draft}>Open email draft →</a></div>}</div>
@@ -620,9 +622,154 @@ function ResponsiblePage() {
   ]} /><div className="mt-7"><ButtonLink route="suppliers">Supplier guidance →</ButtonLink></div></section><CtaBand /></>;
 }
 
-function GuidePage({ page, saved, onOpenCookieSettings }: { page: keyof typeof guides; saved: boolean; onOpenCookieSettings: () => void }) {
+function GuidePage({ page }: { page: keyof typeof guides }) {
   const guide = guides[page];
-  return <><PageHero eyebrow={guide.eyebrow} title={guide.title} intro={guide.intro} /><section className="section shell"><div className="max-w-4xl"><ContentSections sections={guide.sections} /><div className="mt-7">{page === "cookies" ? <><p className="mb-3" role="status">{saved ? "A cookie preference is saved in this browser. You can review or change it at any time." : "No preference has been saved yet. Optional categories remain off."}</p><button type="button" className="button button-gold" onClick={onOpenCookieSettings}>Open cookie preferences</button></> : <ButtonLink route="contact">Contact AUREX →</ButtonLink>}</div></div></section></>;
+  return <><PageHero eyebrow={guide.eyebrow} title={guide.title} intro={guide.intro} /><section className="section shell"><div className="max-w-4xl"><ContentSections sections={guide.sections} /><div className="mt-7"><ButtonLink route="contact">Contact AUREX →</ButtonLink></div></div></section></>;
+}
+
+function PolicyParagraph({ text }: { text: string }) {
+  const odpcUrl = "https://www.odpc.go.ke";
+  const parts = text.split(odpcUrl);
+  return <p>{parts[0]}{parts.length > 1 && <><a href={odpcUrl} target="_blank" rel="noopener noreferrer">{odpcUrl}</a>{parts.slice(1).join(odpcUrl)}</>}</p>;
+}
+
+function policyBlockToMarkdown(block: PolicyBlock, depth = 2): string {
+  const heading = `${"#".repeat(Math.min(depth, 6))} ${block.heading}`;
+  const paragraphs = block.paragraphs ?? [];
+  const bullets = block.bullets?.map((item) => `- ${item}`) ?? [];
+  const subsections = block.subsections?.map((item) => policyBlockToMarkdown(item, depth + 1)) ?? [];
+  return [heading, ...paragraphs, ...bullets, ...subsections].join("\n\n");
+}
+
+function downloadPolicyMarkdown(page: keyof typeof legalPolicies) {
+  const policy = legalPolicies[page];
+  const related = [
+    ["privacy", "Privacy Policy"],
+    ["cookies", "Cookie Policy"],
+    ["terms", "Terms of Use & Code of Conduct"],
+  ] as const;
+  const sections = policy.sections.map((section) => {
+    const markdown = policyBlockToMarkdown(section);
+    if (page !== "cookies" || !section.heading.startsWith("3.")) return markdown;
+    const rows = cookieInventory.map((item) => `| ${item.name} | ${item.provider} | ${item.purpose} | ${item.duration} | ${item.choice} |`);
+    return `${markdown}\n\n### Current inventory\n\n| Name / storage | Provider | Purpose | Duration | Choice |\n| --- | --- | --- | --- | --- |\n${rows.join("\n")}`;
+  });
+  const metadata = [
+    `![AUREX Laboratories](/brand/aurex-lockup-horizontal-navy.svg)`,
+    `**AUREX Laboratories Limited**`,
+    `Postal address: P.O. Box 1487-00618, Nairobi, Kenya`,
+    `Operating location: Lolgorian Town, along Kilgoris–Lolgorian Road, Narok County, Kenya`,
+    `WhatsApp enquiries: +254 708 433 268`,
+    `Website: https://www.aurexlaboratories.com`,
+    `Email: ${email}`,
+    `**Effective Date:** ${policyRevisionDate}  \n**Last Updated:** ${policyRevisionDate}`,
+  ];
+  const relatedLinks = related.map(([key, title]) => `[${title}](https://www.aurexlaboratories.com/#/${key})`).join(" · ");
+  const markdown = [
+    `# ${policy.title.toUpperCase()}`,
+    ...metadata,
+    `## About this document`,
+    policy.intro,
+    `**Related policies:** ${relatedLinks}`,
+    ...sections,
+  ].join("\n\n");
+  const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  const filename = page === "terms" ? "terms-of-use-code-of-conduct" : page === "cookies" ? "cookie" : "privacy";
+  anchor.download = `aurex-${filename}-policy.md`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function PolicyContent({ section }: { section: PolicyBlock }) {
+  return (
+    <article className="policy-section">
+      <h2>{section.heading}</h2>
+      {section.paragraphs?.map((paragraph, index) => <PolicyParagraph key={index} text={paragraph} />)}
+      {section.bullets && <ul>{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul>}
+      {section.subsections?.map((subsection) => (
+        <section className="policy-subsection" key={subsection.heading}>
+          <h3>{subsection.heading}</h3>
+          {subsection.paragraphs?.map((paragraph, index) => <PolicyParagraph key={index} text={paragraph} />)}
+          {subsection.bullets && <ul>{subsection.bullets.map((item) => <li key={item}>{item}</li>)}</ul>}
+        </section>
+      ))}
+    </article>
+  );
+}
+
+function LegalPolicyPage({ page, saved, onOpenCookieSettings }: { page: keyof typeof legalPolicies; saved: boolean; onOpenCookieSettings: () => void }) {
+  const policy = legalPolicies[page];
+  return (
+    <>
+      <section className="policy-masthead">
+        <div className="shell">
+          <div className="policy-organization">
+            <img className="policy-logo" src={`${import.meta.env.BASE_URL}brand/aurex-lockup-horizontal-navy.svg`} alt="AUREX Laboratories" />
+            <div className="policy-contact-block">
+              <strong>AUREX Laboratories Limited</strong>
+              <address>
+                <span>Postal: P.O. Box 1487-00618, Nairobi, Kenya</span>
+                <span>Operating location: Lolgorian Town, along Kilgoris–Lolgorian Road, Narok County</span>
+                <span>WhatsApp enquiries: +254 708 433 268</span>
+                <a href="https://www.aurexlaboratories.com">www.aurexlaboratories.com</a>
+                <a href={`mailto:${email}`}>{email}</a>
+              </address>
+            </div>
+          </div>
+          <div className="policy-document-heading">
+            <p className="eyebrow">{policy.eyebrow}</p>
+            <h1>{policy.title}</h1>
+            <div className="policy-dates">
+              <span><strong>Effective date:</strong> {policyRevisionDate}</span>
+              <span><strong>Last updated:</strong> {policyRevisionDate}</span>
+            </div>
+            <p>{policy.intro}</p>
+            <div className="policy-export-actions">
+              <button type="button" onClick={() => downloadPolicyMarkdown(page)}>Download Markdown</button>
+              <button type="button" onClick={() => window.print()}>Print / Save as PDF</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="section shell policy-document">
+        <nav className="policy-related" aria-label="Related legal policies">
+          <span>Related policies</span>
+          <RouteLink route="privacy" current={page === "privacy"}>Privacy Policy</RouteLink>
+          <RouteLink route="cookies" current={page === "cookies"}>Cookie Policy</RouteLink>
+          <RouteLink route="terms" current={page === "terms"}>Terms & Code of Conduct</RouteLink>
+        </nav>
+        <div className="policy-sections">
+          {policy.sections.map((section) => (
+            <div key={section.heading}>
+              <PolicyContent section={section} />
+              {page === "cookies" && section.heading.startsWith("3.") && (
+                <article className="policy-section policy-inventory-section">
+                  <h3>Current inventory</h3>
+                  <div className="policy-table-wrap">
+                    <table className="policy-inventory">
+                      <thead><tr><th scope="col">Name / storage</th><th scope="col">Provider</th><th scope="col">Purpose</th><th scope="col">Duration</th><th scope="col">Choice</th></tr></thead>
+                      <tbody>{cookieInventory.map((item) => <tr key={item.name}><th scope="row">{item.name}</th><td>{item.provider}</td><td>{item.purpose}</td><td>{item.duration}</td><td>{item.choice}</td></tr>)}</tbody>
+                    </table>
+                  </div>
+                  <p className="policy-table-note">We will review this inventory whenever website features or providers change. No analytics or advertising trackers are currently configured.</p>
+                </article>
+              )}
+            </div>
+          ))}
+        </div>
+        {page === "cookies" && (
+          <div className="policy-cookie-controls">
+            <div><h2>Manage your cookie choices</h2><p role="status">{saved ? "A preference is saved in this browser. You can review or change it." : "No preference is saved yet. Optional categories remain off."}</p></div>
+            <button type="button" className="button button-gold" onClick={onOpenCookieSettings}>Open cookie preferences</button>
+          </div>
+        )}
+      </section>
+    </>
+  );
 }
 
 function CtaBand() {
@@ -755,8 +902,8 @@ function CookiePreferencesModal({ initialPreferences, storageAvailable, onSave, 
 
 function CookieBanner({ storageAvailable, onAcceptAll, onRejectAll, onManage }: { storageAvailable: boolean; onAcceptAll: () => void; onRejectAll: () => void; onManage: () => void }) {
   return (
-    <aside className="cookie-banner" aria-label="Cookie notice">
-      <div className="cookie-banner-copy"><p className="eyebrow">Your privacy matters</p><h2>Choose how this site uses cookies</h2><p>Essential storage keeps the site and your choice working. Optional categories are off until you choose them.</p><RouteLink route="privacy">Privacy notice</RouteLink><span aria-hidden="true"> · </span><RouteLink route="cookies">Cookie notice</RouteLink></div>
+    <aside className="cookie-banner" aria-label="Cookie preferences banner">
+      <div className="cookie-banner-copy"><p className="eyebrow">Your privacy matters</p><h2>Choose how this site uses cookies</h2><p>Essential storage keeps the site and your choice working. Optional categories are off until you choose them.</p><RouteLink route="privacy">Privacy Policy</RouteLink><span aria-hidden="true"> · </span><RouteLink route="cookies">Cookie Policy</RouteLink></div>
       {!storageAvailable && <p className="cookie-storage-warning" role="status">Site storage is blocked; your choice may not persist after this visit.</p>}
       <div className="cookie-banner-actions"><button type="button" onClick={onAcceptAll}>Accept all</button><button type="button" onClick={onRejectAll}>Reject all</button><button type="button" onClick={onManage}>Manage</button></div>
     </aside>
@@ -769,7 +916,7 @@ function Footer({ onCookieSettings }: { onCookieSettings: () => void }) {
     { name: "Services", ids: ["services", "trading", "verification", "international", "sourcing", "documentation"] },
     { name: "Resources", ids: ["suppliers", "buyers", "quality", "certificates", "contact"] },
   ];
-  return <footer className="site-footer"><div className="shell"><div className="footer-main"><div className="footer-brand"><Brand compact /><p>The Gold Standard of Trust.</p><a href={`mailto:${email}`}>{email}</a></div>{groups.map((group) => <div className="footer-group" key={group.name}><h2>{group.name}</h2><ul>{group.ids.map((id) => <li key={id}><RouteLink route={id}>{id === "international" ? "Export Facilitation" : routes.find((item) => item.id === id)?.label}</RouteLink></li>)}</ul></div>)}<div className="footer-group footer-legal"><h2>Legal</h2><ul><li><RouteLink route="compliance">Legal information</RouteLink></li><li><RouteLink route="privacy">Privacy notice</RouteLink></li><li><RouteLink route="cookies">Cookie notice</RouteLink></li><li><RouteLink route="terms">Terms of use</RouteLink></li><li><button type="button" onClick={onCookieSettings}>Cookie settings</button></li></ul></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} AUREX Laboratories Limited.</span><span>Responsible trade. Documented decisions.</span></div></div></footer>;
+  return <footer className="site-footer"><div className="shell"><div className="footer-main"><div className="footer-brand"><Brand compact /><p>The Gold Standard of Trust.</p><a href={`mailto:${email}`}>{email}</a></div>{groups.map((group) => <div className="footer-group" key={group.name}><h2>{group.name}</h2><ul>{group.ids.map((id) => <li key={id}><RouteLink route={id}>{id === "international" ? "Export Facilitation" : routes.find((item) => item.id === id)?.label}</RouteLink></li>)}</ul></div>)}<div className="footer-group footer-legal"><h2>Legal</h2><ul><li><RouteLink route="compliance">Legal information</RouteLink></li><li><RouteLink route="privacy">Privacy Policy</RouteLink></li><li><RouteLink route="cookies">Cookie Policy</RouteLink></li><li><RouteLink route="terms">Terms & Code of Conduct</RouteLink></li><li><button type="button" onClick={onCookieSettings}>Cookie settings</button></li></ul></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} AUREX Laboratories Limited.</span><span>Responsible trade. Documented decisions.</span></div></div></footer>;
 }
 
 const pages: Partial<Record<Route, () => ReactNode>> = {
@@ -818,7 +965,7 @@ export default function App() {
   }, [route]);
   const Page = pages[route];
   const service = services.find((item) => item.route === route);
-  return <><a href="#main" onClick={(event) => { event.preventDefault(); main.current?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] focus:bg-white focus:p-3">Skip to main content</a><Header route={route} /><main key={route} id="main" ref={main} tabIndex={-1}>{Page ? <Page /> : service ? <ServiceDetail service={service} /> : <GuidePage page={route as keyof typeof guides} saved={cookiesSaved} onOpenCookieSettings={() => setCookieSettingsOpen(true)} />}</main><Footer onCookieSettings={() => setCookieSettingsOpen(true)} />
+  return <><a href="#main" onClick={(event) => { event.preventDefault(); main.current?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] focus:bg-white focus:p-3">Skip to main content</a><Header route={route} /><main key={route} id="main" ref={main} tabIndex={-1}>{Page ? <Page /> : service ? <ServiceDetail service={service} /> : route in legalPolicies ? <LegalPolicyPage page={route as keyof typeof legalPolicies} saved={cookiesSaved} onOpenCookieSettings={() => setCookieSettingsOpen(true)} /> : <GuidePage page={route as keyof typeof guides} />}</main><Footer onCookieSettings={() => setCookieSettingsOpen(true)} />
     {!cookiesSaved && <CookieBanner storageAvailable={cookieConsent.storageAvailable} onAcceptAll={() => saveCookiePreferences(acceptAllCookies)} onRejectAll={() => saveCookiePreferences(essentialOnly)} onManage={() => setCookieSettingsOpen(true)} />}
     {cookieSettingsOpen && <CookiePreferencesModal initialPreferences={cookieConsent.preferences ?? essentialOnly} storageAvailable={cookieConsent.storageAvailable} onSave={saveCookiePreferences} onClose={() => setCookieSettingsOpen(false)} />}
     {whatsappUrl && <a aria-label="Chat with AUREX on WhatsApp (opens in a new tab)" className="whatsapp-float" href={whatsappUrl} target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M21 11.5a9 9 0 0 1-13.3 8L3 21l1.5-4.5A9 9 0 1 1 21 11.5Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M9 7.5 7.5 8c-.5 3 4 7.5 7.5 7.5l1-1.5-3-1.5-.8 1c-1.6-.7-2.4-1.5-3.1-3l1-.8L9 7.5Z" /></svg><span>Chat with us</span></a>}
