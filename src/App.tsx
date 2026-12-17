@@ -49,6 +49,8 @@ const routes: { id: Route; label: string }[] = [
 ];
 
 const primary: Route[] = ["home", "about", "services", "compliance", "international", "news"];
+const industryAssetRevision = "20261217-lfs";
+const industryAssetUrl = (file: string) => `${import.meta.env.BASE_URL}industry/${file}?v=${industryAssetRevision}`;
 const heroSlides = [
   { file: "mining-machinery.png", alt: "Excavator working at an open-pit mining site", caption: "Open-pit operations · representative imagery" },
   { file: "mining-investment-event.png", alt: "Speaker at a mining investment conference in Nairobi", caption: "Mining partnerships · representative imagery" },
@@ -88,7 +90,7 @@ function loadCookiePreferences(): { preferences: CookiePreferences | null; stora
 function Photo({ name, alt, eager = false }: { name: string; alt: string; eager?: boolean }) {
   const [failed, setFailed] = useState(false);
   return failed ? <div className="grid h-full min-h-32 w-full place-items-center bg-[#1c3042] p-5 text-center text-sm text-white">Industry photo unavailable</div>
-    : <img src={`${import.meta.env.BASE_URL}industry/${name}.jpg`} alt={alt} loading={eager ? "eager" : "lazy"} onError={() => setFailed(true)} />;
+    : <img src={industryAssetUrl(`${name}.jpg`)} alt={alt} loading={eager ? "eager" : "lazy"} onError={() => setFailed(true)} />;
 }
 
 const qualityItems = [
@@ -201,7 +203,7 @@ function HomePage() {
             <img
               key={slide.file}
               className={`home-hero-image${activeSlide === index ? " is-active" : ""}`}
-              src={`${import.meta.env.BASE_URL}industry/${slide.file}`}
+              src={industryAssetUrl(slide.file)}
               alt=""
               aria-hidden="true"
               loading={index === 0 ? "eager" : "lazy"}
@@ -253,7 +255,7 @@ function HomePage() {
             ["mine-aerial.png", "Aerial view of a mine site", "Supply-chain context"],
           ].map(([file, alt, label], index) => (
             <figure key={file}>
-              <img src={`${import.meta.env.BASE_URL}industry/${file}`} alt={alt} loading="lazy" />
+              <img src={industryAssetUrl(file)} alt={alt} loading="lazy" />
               <figcaption><span>0{index + 1}</span><strong>{label}</strong></figcaption>
             </figure>
           ))}
@@ -323,7 +325,7 @@ function AboutPage() {
               ["gold-nuggets.png", "Gold nuggets on a dark surface", "Precious metals"],
             ].map(([file, alt, label], index) => (
               <figure className={`about-photo about-photo-${index + 1}`} key={file}>
-                <img src={`${import.meta.env.BASE_URL}industry/${file}`} alt={alt} loading="lazy" />
+                <img src={industryAssetUrl(file)} alt={alt} loading="lazy" />
                 <figcaption>{label}</figcaption>
               </figure>
             ))}
@@ -350,7 +352,7 @@ function AboutPage() {
               <RouteLink route="compliance" className="about-text-link">Explore licensing & compliance <span>→</span></RouteLink>
             </div>
             <figure className="about-story-image">
-              <img src={`${import.meta.env.BASE_URL}industry/mine-aerial.png`} alt="Representative aerial view of a mine site" loading="lazy" />
+              <img src={industryAssetUrl("mine-aerial.png")} alt="Representative aerial view of a mine site" loading="lazy" />
               <figcaption>Responsible trade starts with clear records.</figcaption>
             </figure>
           </article>
@@ -363,7 +365,7 @@ function AboutPage() {
               <RouteLink route="quality" className="about-text-link">How to assess quality evidence <span>→</span></RouteLink>
             </div>
             <figure className="about-story-image">
-              <img src={`${import.meta.env.BASE_URL}industry/lab.jpg`} alt="Representative laboratory equipment and work area" loading="lazy" />
+              <img src={industryAssetUrl("lab.jpg")} alt="Representative laboratory equipment and work area" loading="lazy" />
               <figcaption>Independent facilities are responsible for their own results.</figcaption>
             </figure>
           </article>
