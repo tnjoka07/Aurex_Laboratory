@@ -139,8 +139,16 @@ async function existingIdempotentResponse(requestKey) {
 }
 
 app.get("/api/health", async (_req, res) => {
-  await pool.query("SELECT 1");
-  res.json({ status: "ok" });
+  try {
+    await pool.query("SELECT 1");
+    res.json({ status: "ok", database: "connected" });
+  } catch (error) {
+    console.error(
+      "AUREX database health check failed:",
+      error instanceof Error ? error.message : "Unknown database error.",
+    );
+    res.status(503).json({ status: "unavailable", database: "unavailable" });
+  }
 });
 
 app.post("/api/aurex/enquiries", originGuard, intakeLimiter, requireIntake, upload.array("files", 3), async (req, res) => {

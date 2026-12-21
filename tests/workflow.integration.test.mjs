@@ -49,6 +49,22 @@ if (process.env.AUREX_RUN_DATABASE_TESTS !== "true") {
         [adminId, email, passwordHash],
       );
 
+      const health = await fetch(`${baseUrl}/api/health`);
+      assert.equal(health.status, 200);
+      assert.deepEqual(await health.json(), { status: "ok", database: "connected" });
+
+      const originalPoolQuery = pool.query;
+      try {
+        pool.query = async () => {
+          throw new Error("Synthetic database health failure.");
+        };
+        const unavailable = await fetch(`${baseUrl}/api/health`);
+        assert.equal(unavailable.status, 503);
+        assert.deepEqual(await unavailable.json(), { status: "unavailable", database: "unavailable" });
+      } finally {
+        pool.query = originalPoolQuery;
+      }
+
       const invalid = new FormData();
       invalid.set("requestKey", randomUUID());
       invalid.set("service", "BAD");

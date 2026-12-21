@@ -6,6 +6,8 @@ The public service page remains `/request-a-service/`; the staff workspace is `/
 
 The current public domain is still served by GitHub Pages, which publishes only the static React site and cannot run this API or PostgreSQL. Until the Docker stack is deployed to an always-on VPS and the website DNS is changed to that VPS, the live staff sign-in and public enquiry API will return 404/unavailable. Do not enable public intake or rely on live enquiry submission before the VPS cutover and staging acceptance.
 
+The Docker API exposes `GET /api/health` through the same-origin web proxy. It returns `200 {"status":"ok","database":"connected"}` when PostgreSQL responds to a lightweight query, or `503 {"status":"unavailable","database":"unavailable"}` when the database check fails. The API and Docker health checks use this endpoint. This check is for service monitoring; it does not reveal database credentials or connection details.
+
 ## Security boundaries
 
 - PostgreSQL has no published host port. Only the API and one-shot migration service can reach it on the private Docker network. Migrations use the database owner; the API uses a separate least-privilege account without schema or role administration rights.
@@ -31,7 +33,7 @@ npm run build
 npm run setup:env
 ```
 
-`setup:env` creates an ignored `.env` only if one does not already exist. It generates separate random database-owner and runtime passwords plus a 32-byte document-encryption key without printing any secret. It will not overwrite an existing `.env`.
+`setup:env` creates an ignored `.env` only if one does not already exist. It generates separate random database-owner, runtime, and read-only passwords plus a 32-byte document-encryption key without printing any secret. It will not overwrite an existing `.env`. Run `npm run setup:pgadmin` to safely add missing local pgAdmin credentials to an existing `.env`.
 
 The generated values are for local testing. Before production, edit `.env` in a private editor:
 
@@ -57,6 +59,44 @@ docker compose logs --tail=100 api migrate clamav
 ```
 
 Open `http://localhost:8080/`. Database migrations run automatically before the API starts. Wait for ClamAV virus definitions to finish loading before testing document uploads. The `web` port binds to loopback only; PostgreSQL, the API, and ClamAV have no host-published ports.
+
+## Querying records with pgAdmin
+
+pgAdmin is an optional local-only database browser. It listens on `127.0.0.1` and connects using a dedicated PostgreSQL role that can read records but cannot insert, update, or delete them. Do not expose port 5050 or PostgreSQL port 5432 to the public internet.
+
+1. Generate separate pgAdmin and read-only database credentials without printing them:
+
+   ```sh
+   npm run setup:pgadmin
+   ```
+
+   Open the ignored `.env` locally to retrieve `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD`, and `AUREX_DB_READONLY_PASSWORD`. Never share or commit them.
+
+2. Start pgAdmin:
+
+   ```sh
+   docker compose --profile admin-tools up --build -d pgadmin
+   docker compose ps
+   ```
+
+3. Open `http://localhost:5050` and sign in using the pgAdmin email and password from `.env`.
+4. In pgAdmin, choose **Add New Server**. On **General**, use `AUREX Enquiries (read-only)` as the name. On **Connection**, enter:
+   - Host: `db`
+   - Port: `5432`
+   - Maintenance database: `aurex`
+   - Username: `aurex_readonly`
+   - Password: the `AUREX_DB_READONLY_PASSWORD` value from `.env`
+   - Leave **Save password** unchecked if you do not want pgAdmin to retain it.
+5. Expand **Servers → AUREX Enquiries (read-only) → Databases → aurex → Schemas → public → Tables**. Use **Query Tool** for SQL, for example:
+
+   ```sql
+   SELECT reference, status, service_title, client_name, client_email, created_at
+   FROM enquiries
+   ORDER BY created_at DESC
+   LIMIT 50;
+   ```
+
+On a VPS, keep pgAdmin bound to loopback and access it through an SSH tunnel, for example `ssh -L 5050:127.0.0.1:5050 operator@your-vps`, then open `http://localhost:5050` locally. Never publish pgAdmin or PostgreSQL directly to the internet. Enquiry data is confidential; access it only for authorized business purposes.
 
 Create an administrator from an interactive terminal; the password prompt is not echoed:
 

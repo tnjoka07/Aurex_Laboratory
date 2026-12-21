@@ -15,6 +15,8 @@ if (existsSync(envPath)) {
 const template = readFileSync(examplePath, "utf8")
   .replace("AUREX_DB_ADMIN_PASSWORD=replace-with-a-random-64-character-hex-secret", `AUREX_DB_ADMIN_PASSWORD=${randomBytes(32).toString("hex")}`)
   .replace("AUREX_DB_PASSWORD=replace-with-a-random-64-character-hex-secret", `AUREX_DB_PASSWORD=${randomBytes(32).toString("hex")}`)
+  .replace("AUREX_DB_READONLY_PASSWORD=replace-with-a-random-64-character-hex-secret", `AUREX_DB_READONLY_PASSWORD=${randomBytes(32).toString("hex")}`)
+  .replace("PGADMIN_DEFAULT_PASSWORD=replace-with-a-random-64-character-hex-secret", `PGADMIN_DEFAULT_PASSWORD=${randomBytes(32).toString("hex")}`)
   .replace("AUREX_UPLOAD_ENCRYPTION_KEY=replace-with-base64-for-32-random-bytes", `AUREX_UPLOAD_ENCRYPTION_KEY=${randomBytes(32).toString("base64")}`);
 writeFileSync(envPath, template, { flag: "wx", mode: 0o600 });
 console.log("Created private .env with separate random database passwords and a document-encryption key.");

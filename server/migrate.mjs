@@ -6,6 +6,8 @@ import { pool } from "./db.mjs";
 const directory = path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
 const appPassword = process.env.AUREX_APP_DB_PASSWORD ?? "";
 if (appPassword.length < 32) throw new Error("AUREX_APP_DB_PASSWORD must contain at least 32 characters.");
+const readOnlyPassword = process.env.AUREX_READONLY_DB_PASSWORD ?? "";
+if (readOnlyPassword.length < 32) throw new Error("AUREX_READONLY_DB_PASSWORD must contain at least 32 characters.");
 
 const client = await pool.connect();
 try {
@@ -57,6 +59,22 @@ try {
   );
   await client.query(
     "ALTER DEFAULT PRIVILEGES FOR ROLE aurex_admin IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO aurex_app",
+  );
+
+  const readOnlyRole = await client.query("SELECT 1 FROM pg_roles WHERE rolname = $1", ["aurex_readonly"]);
+  const readOnlyRoleSql = await client.query(
+    `SELECT format(
+      '${readOnlyRole.rowCount ? "ALTER ROLE" : "CREATE ROLE"} aurex_readonly WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+      $1::text
+    ) AS sql`,
+    [readOnlyPassword],
+  );
+  await client.query(readOnlyRoleSql.rows[0].sql);
+  await client.query("GRANT CONNECT ON DATABASE aurex TO aurex_readonly");
+  await client.query("GRANT USAGE ON SCHEMA public TO aurex_readonly");
+  await client.query("GRANT SELECT ON ALL TABLES IN SCHEMA public TO aurex_readonly");
+  await client.query(
+    "ALTER DEFAULT PRIVILEGES FOR ROLE aurex_admin IN SCHEMA public GRANT SELECT ON TABLES TO aurex_readonly",
   );
 } finally {
   await client.query("SELECT pg_advisory_unlock(812739041)");

@@ -32,6 +32,7 @@ services:
     environment:
       DATABASE_URL: postgresql://aurex_admin:${AUREX_DB_ADMIN_PASSWORD:?Set a private AUREX_DB_ADMIN_PASSWORD in .env}@db:5432/aurex
       AUREX_APP_DB_PASSWORD: ${AUREX_DB_PASSWORD:?Set a private runtime AUREX_DB_PASSWORD in .env}
+      AUREX_READONLY_DB_PASSWORD: ${AUREX_DB_READONLY_PASSWORD:?Run npm run setup:pgadmin to generate private pgAdmin credentials}
     depends_on:
       db:
         condition: service_healthy
@@ -106,6 +107,26 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  pgadmin:
+    image: dpage/pgadmin4:9
+    profiles: ["admin-tools"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-database-admin@aurexlaboratories.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Run npm run setup:pgadmin to generate private pgAdmin credentials}
+      PGADMIN_DISABLE_POSTFIX: "true"
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
   web:
     build:
       context: .
@@ -147,3 +168,4 @@ volumes:
   clamav_database:
   caddy_data:
   caddy_config:
+  pgadmin_data:
