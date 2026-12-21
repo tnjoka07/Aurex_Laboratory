@@ -23,9 +23,21 @@ export const siteRoutes = [
   {
     id: "compliance",
     path: "/compliance/",
-    title: "Licensing & Compliance | AUREX Laboratories",
+    title: "Regulatory Compliance, Licensing & Due Diligence | AUREX Laboratories",
     description:
       "Review AUREX Laboratories' licensing information, regulatory scope, and compliance approach for precious-metals business in Kenya.",
+  },
+  {
+    id: "request-a-service",
+    path: "/request-a-service/",
+    title: "Request a Service | AUREX Laboratories",
+    description: "Submit a service enquiry for local gold trading, sourcing, independent assay coordination or export facilitation.",
+  },
+  {
+    id: "enquiry-admin",
+    path: "/enquiry-admin/",
+    title: "Enquiry Management | AUREX Laboratories",
+    description: "Authorised staff workspace for AUREX Laboratories.",
   },
   {
     id: "quality",

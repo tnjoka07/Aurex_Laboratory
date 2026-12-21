@@ -1,0 +1,148 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: aurex
+      POSTGRES_USER: aurex_admin
+      POSTGRES_PASSWORD: ${AUREX_DB_ADMIN_PASSWORD:?Set a private AUREX_DB_ADMIN_PASSWORD in .env}
+    volumes:
+      - aurex_database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aurex_admin -d aurex"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  clamav:
+    image: clamav/clamav:1.4
+    volumes:
+      - clamav_database:/var/lib/clamav
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  migrate:
+    build:
+      context: .
+      target: api
+    command: ["node", "server/migrate.mjs"]
+    environment:
+      DATABASE_URL: postgresql://aurex_admin:${AUREX_DB_ADMIN_PASSWORD:?Set a private AUREX_DB_ADMIN_PASSWORD in .env}@db:5432/aurex
+      AUREX_APP_DB_PASSWORD: ${AUREX_DB_PASSWORD:?Set a private runtime AUREX_DB_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://aurex_app:${AUREX_DB_PASSWORD:?Set a private runtime AUREX_DB_PASSWORD in .env}@db:5432/aurex
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env}
+      AUREX_INTAKE_ENABLED: ${AUREX_INTAKE_ENABLED:-false}
+      AUREX_COOKIE_SECURE: ${AUREX_COOKIE_SECURE:-false}
+      AUREX_TRUST_PROXY_HOPS: ${AUREX_TRUST_PROXY_HOPS:-2}
+      AUREX_FROM_EMAIL: ${AUREX_FROM_EMAIL:-}
+      AUREX_TEAM_EMAIL: ${AUREX_TEAM_EMAIL:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      AUREX_UPLOAD_ENCRYPTION_KEY: ${AUREX_UPLOAD_ENCRYPTION_KEY:?Set a private 32-byte base64 upload encryption key in .env}
+      AUREX_PRIVATE_UPLOAD_DIR: /var/lib/aurex/private
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+    volumes:
+      - aurex_documents:/var/lib/aurex/private
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_started
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  api-test:
+    profiles: ["test"]
+    build:
+      context: .
+      target: api-test
+    environment:
+      NODE_ENV: test
+      AUREX_RUN_DATABASE_TESTS: "true"
+      PORT: 0
+      DATABASE_URL: postgresql://aurex_app:${AUREX_DB_PASSWORD:?Set a private runtime AUREX_DB_PASSWORD in .env}@db:5432/aurex
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env}
+      AUREX_INTAKE_ENABLED: "true"
+      AUREX_COOKIE_SECURE: "false"
+      AUREX_TRUST_PROXY_HOPS: "0"
+      AUREX_FROM_EMAIL: "AUREX Tests <aurex@example.test>"
+      AUREX_TEAM_EMAIL: aurex-team@example.test
+      RESEND_API_KEY: test-only-not-a-real-key
+      AUREX_UPLOAD_ENCRYPTION_KEY: ${AUREX_UPLOAD_ENCRYPTION_KEY:?Set the private upload key in .env}
+      AUREX_PRIVATE_UPLOAD_DIR: /tmp/aurex-test-documents
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_started
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        VITE_WHATSAPP_NUMBER: ${VITE_WHATSAPP_NUMBER:-}
+    ports:
+      - "127.0.0.1:${STAGING_HTTP_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["public"]
+    environment:
+      AUREX_DOMAIN: ${AUREX_DOMAIN:?Set AUREX_DOMAIN to the public site hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_started
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  aurex_database:
+  aurex_documents:
+  clamav_database:
+  caddy_data:
+  caddy_config:

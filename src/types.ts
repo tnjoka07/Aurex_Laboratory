@@ -10,6 +10,8 @@ export type Route =
   | "international"
   | "news"
   | "contact"
+  | "request-a-service"
+  | "enquiry-admin"
   | "compliance"
   | "responsible"
   | typeof divisions[number]["route"]

@@ -35,10 +35,19 @@ jobs:
         run: npm ci
 
       - name: Type-check
-        run: ./node_modules/.bin/tsc --noEmit
+        run: npm run typecheck
+
+      - name: Run enquiry validation tests
+        run: npm test
 
       - name: Build site
         run: npm run build
+
+      - name: Verify API container
+        run: docker build --target api --tag aurex-api:ci .
+
+      - name: Verify website container
+        run: docker build --target web --tag aurex-web:ci .
 
       - name: Upload GitHub Pages artifact
         if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}

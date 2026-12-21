@@ -1,4 +1,4 @@
-import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { Brand } from "./components/Brand";
 import { ButtonLink, RouteLink } from "./components/PageParts";
 import { divisions as services, email, guides } from "./data/corporate";
@@ -19,6 +19,12 @@ import CompliancePage from "./pages/compliance";
 import ResponsiblePage from "./pages/responsible";
 import GuidePage from "./pages/guides";
 import LegalPolicyPage from "./pages/legal";
+import EnquiryPage from "./pages/enquiry";
+import { principalServices } from "./data/enquiryFields";
+const StaffWorkspace = lazy(() => import("./pages/enquiry-admin"));
+function EnquiryAdminPage() {
+  return <Suspense fallback={<p className="section shell" role="status">Opening staff workspace…</p>}><StaffWorkspace /></Suspense>;
+}
 
 const routes: { id: Route; label: string }[] = [
   { id: "home", label: "Home" },
@@ -30,6 +36,8 @@ const routes: { id: Route; label: string }[] = [
   { id: "international", label: "International Clients" },
   { id: "news", label: "News & Insights" },
   { id: "contact", label: "Contact" },
+  { id: "request-a-service", label: "Request a Service" },
+  { id: "enquiry-admin", label: "Staff Enquiries" },
   { id: "responsible", label: "Responsible Sourcing" },
   ...services.filter(({ route }) => route !== "international").map(({ route, title }) => ({ id: route, label: title })),
   { id: "suppliers", label: "For Suppliers" },
@@ -40,6 +48,7 @@ const routes: { id: Route; label: string }[] = [
 ];
 
 const primary: Route[] = ["home", "about", "services", "compliance", "international", "news"];
+const serviceMenuRoutes = ["trading", "verification", "sourcing", "international", "documentation"] as const;
 
 type CookiePreferences = { necessary: true; functional: boolean; analytics: boolean; marketing: boolean };
 const essentialOnly: CookiePreferences = { necessary: true, functional: false, analytics: false, marketing: false };
@@ -128,16 +137,17 @@ function Header({ route }: { route: Route }) {
                 </button>
               </div>
               <div id="services-menu" className="nav-dropdown-menu" aria-label="Service pages">
-                <RouteLink route="services" current={route === "services"} onClick={closeNavigation}>All services</RouteLink>
-                {services.map((service) => <RouteLink key={service.route} route={service.route} current={route === service.route} onClick={closeNavigation}>{service.title}</RouteLink>)}
+                <RouteLink route="services" current={route === "services"} onClick={closeNavigation}><strong>Our principal services</strong></RouteLink>
+                {serviceMenuRoutes.map((id, index) => <RouteLink key={id} route={id} className="!min-h-11 !whitespace-normal" current={route === id} onClick={closeNavigation}>{principalServices[index]}</RouteLink>)}
               </div>
             </div>
           ) : (
             <RouteLink key={id} route={id} current={route === id} onClick={closeNavigation} className={route === id ? "active" : ""}>{id === "international" ? "Export facilitation" : routes.find((item) => item.id === id)?.label}</RouteLink>
           ))}
-          <RouteLink route="contact" current={route === "contact"} onClick={closeNavigation} className="nav-contact">Contact / Request a service</RouteLink>
+          <RouteLink route="contact" current={route === "contact"} onClick={closeNavigation} className="nav-contact">Contact</RouteLink>
+          <RouteLink route="request-a-service" current={route === "request-a-service"} onClick={closeNavigation} className="nav-contact">Request a service</RouteLink>
         </nav>
-        <ButtonLink route="contact" secondary={route !== "home"}>Request a service ↗</ButtonLink>
+        <ButtonLink route="request-a-service" secondary={route !== "home"}>Request a service ↗</ButtonLink>
       </div>
     </header>
   );
@@ -220,7 +230,7 @@ function Footer({ onCookieSettings }: { onCookieSettings: () => void }) {
   const groups: { name: string; ids: Route[] }[] = [
     { name: "Company", ids: ["about", "compliance", "responsible", "news"] },
     { name: "Services", ids: ["services", "trading", "verification", "international", "sourcing", "documentation"] },
-    { name: "Resources", ids: ["suppliers", "buyers", "quality", "certificates", "contact"] },
+    { name: "Resources", ids: ["suppliers", "buyers", "quality", "certificates", "contact", "request-a-service"] },
   ];
   return <footer className="site-footer"><div className="shell"><div className="footer-main"><div className="footer-brand"><Brand compact /><p>The Gold Standard of Trust.</p><a href={`mailto:${email}`}>{email}</a></div>{groups.map((group) => <div className="footer-group" key={group.name}><h2>{group.name}</h2><ul>{group.ids.map((id) => <li key={id}><RouteLink route={id}>{id === "international" ? "Export Facilitation" : routes.find((item) => item.id === id)?.label}</RouteLink></li>)}</ul></div>)}<div className="footer-group footer-legal"><h2>Legal</h2><ul><li><RouteLink route="compliance">Legal information</RouteLink></li><li><RouteLink route="privacy">Privacy Policy</RouteLink></li><li><RouteLink route="cookies">Cookie Policy</RouteLink></li><li><RouteLink route="terms">Terms & Code of Conduct</RouteLink></li><li><button type="button" onClick={onCookieSettings}>Cookie settings</button></li></ul></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} AUREX Laboratories Limited.</span><span>Responsible trade. Documented decisions.</span></div></div></footer>;
 }
@@ -234,6 +244,8 @@ const pages: Partial<Record<Route, () => ReactNode>> = {
   international: InternationalPage,
   news: NewsPage,
   contact: ContactPage,
+  "request-a-service": EnquiryPage,
+  "enquiry-admin": EnquiryAdminPage,
   compliance: CompliancePage,
   responsible: ResponsiblePage,
 };

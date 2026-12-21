@@ -1,0 +1,14 @@
+.git
+.github
+.figma/
+!.figma/
+.figma/*
+!.figma/make/
+.figma/make/*
+!.figma/make/site.json
+node_modules
+dist
+.env
+.env.*
+.staging.env
+*.log
