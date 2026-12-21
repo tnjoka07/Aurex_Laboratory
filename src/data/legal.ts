@@ -17,7 +17,7 @@ export const legalPolicies = {
         heading: "1. WHO WE ARE",
         paragraphs: [
           "AUREX Laboratories Limited is a Kenya-based precious-metals company. For personal information whose purposes and means we determine through this website and our enquiries, AUREX acts as the data controller under the Kenya Data Protection Act, 2019 (“Data Protection Act”) and the Data Protection (General) Regulations, 2021 (“General Regulations”).",
-          "Postal address: P.O. Box 1487-00618, Nairobi, Kenya. Operating location: Lolgorian Town, along Kilgoris–Lolgorian Road, Narok County, Kenya. The operating location is not a walk-in office; arrange any visit in writing first. Website: https://www.aurexlaboratories.com. Email: info@aurexlaboratories.com. WhatsApp enquiries: +254 708 433 268."
+          "Postal address: P.O. Box 1487-00618, Nairobi, Kenya. Operating location: Lolgorian Town, along Kilgoris–Lolgorian Road, Narok County, Kenya. The operating location is not a walk-in office; arrange any visit in writing first. Website: https://www.aurexlaboratories.com. Email: info@aurexlaboratories.com. Landline: 020 2080002. WhatsApp enquiries: +254 732 954 845."
         ]
       },
       {
@@ -191,7 +191,7 @@ export const legalPolicies = {
       {
         heading: "17. CONTACT US",
         paragraphs: [
-          "For privacy questions or data protection requests, email info@aurexlaboratories.com with the subject line “Privacy request”. You may also write to AUREX Laboratories Limited, P.O. Box 1487-00618, Nairobi, Kenya. For WhatsApp enquiries, use +254 708 433 268. Please do not send sensitive documents until we confirm an appropriate channel."
+          "For privacy questions or data protection requests, email info@aurexlaboratories.com with the subject line “Privacy request”. You may also write to AUREX Laboratories Limited, P.O. Box 1487-00618, Nairobi, Kenya. For WhatsApp enquiries, use +254 732 954 845. Please do not send sensitive documents until we confirm an appropriate channel."
         ]
       }
     ]
@@ -379,7 +379,7 @@ export const legalPolicies = {
       {
         heading: "16. CONTACT US",
         paragraphs: [
-          "For questions about these Terms or the Code of Conduct, email info@aurexlaboratories.com with the subject line “Website terms”. Postal correspondence: AUREX Laboratories Limited, P.O. Box 1487-00618, Nairobi, Kenya. WhatsApp enquiries: +254 708 433 268."
+          "For questions about these Terms or the Code of Conduct, email info@aurexlaboratories.com with the subject line “Website terms”. Postal correspondence: AUREX Laboratories Limited, P.O. Box 1487-00618, Nairobi, Kenya. WhatsApp enquiries: +254 732 954 845."
         ]
       }
     ]

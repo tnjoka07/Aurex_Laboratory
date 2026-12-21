@@ -1,5 +1,6 @@
 import { cookieInventory, legalPolicies, policyRevisionDate, type PolicyBlock } from "../data/legal";
 import { email } from "../data/corporate";
+import { landlineNumber, landlineTel, whatsappNumber } from "../data/contact";
 import { RouteLink } from "../components/PageParts";
 
 function PolicyParagraph({ text }: { text: string }) {
@@ -34,7 +35,8 @@ function downloadPolicyMarkdown(page: keyof typeof legalPolicies) {
     `**AUREX Laboratories Limited**`,
     `Postal address: P.O. Box 1487-00618, Nairobi, Kenya`,
     `Operating location: Lolgorian Town, along Kilgoris–Lolgorian Road, Narok County, Kenya`,
-    `WhatsApp enquiries: +254 708 433 268`,
+    `Landline: ${landlineNumber}`,
+    `WhatsApp enquiries: +${whatsappNumber}`,
     `Website: https://www.aurexlaboratories.com`,
     `Email: ${email}`,
     `**Effective Date:** ${policyRevisionDate}  \n**Last Updated:** ${policyRevisionDate}`,
@@ -89,7 +91,8 @@ export default function LegalPolicyPage({ page, saved, onOpenCookieSettings }: {
               <address>
                 <span>Postal: P.O. Box 1487-00618, Nairobi, Kenya</span>
                 <span>Operating location: Lolgorian Town, along Kilgoris–Lolgorian Road, Narok County</span>
-                <span>WhatsApp enquiries: +254 708 433 268</span>
+                <span>Landline: <a href={`tel:${landlineTel}`}>{landlineNumber}</a></span>
+                <span>WhatsApp enquiries: +{whatsappNumber}</span>
                 <a href="https://www.aurexlaboratories.com">www.aurexlaboratories.com</a>
                 <a href={`mailto:${email}`}>{email}</a>
               </address>

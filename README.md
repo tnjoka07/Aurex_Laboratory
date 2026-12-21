@@ -4,6 +4,8 @@ The public website and enquiry system run as one AUREX-owned Docker Compose depl
 
 The public service page remains `/request-a-service/`; the staff workspace is `/enquiry-admin/`. Enquiry pages are not linked in public navigation except for the existing request-service route. Staff access has no public registration.
 
+The current public domain is still served by GitHub Pages, which publishes only the static React site and cannot run this API or PostgreSQL. Until the Docker stack is deployed to an always-on VPS and the website DNS is changed to that VPS, the live staff sign-in and public enquiry API will return 404/unavailable. Do not enable public intake or rely on live enquiry submission before the VPS cutover and staging acceptance.
+
 ## Security boundaries
 
 - PostgreSQL has no published host port. Only the API and one-shot migration service can reach it on the private Docker network. Migrations use the database owner; the API uses a separate least-privilege account without schema or role administration rights.
@@ -34,11 +36,15 @@ npm run setup:env
 The generated values are for local testing. Before production, edit `.env` in a private editor:
 
 - Set `PUBLIC_BASE_URL` to the exact HTTPS website origin.
-- Set a verified `AUREX_FROM_EMAIL`, a private test/team inbox, and `RESEND_API_KEY`.
+- Set a verified `AUREX_FROM_EMAIL`, a private test/team inbox, and `RESEND_API_KEY`. Set `AUREX_REPLY_TO_EMAIL` to a mailbox that is already receiving mail (for example `info@aurexlaboratories.com`).
 - Keep `AUREX_INTAKE_ENABLED=false` until acceptance is complete.
 - For local HTTP testing, use `PUBLIC_BASE_URL=http://localhost:8080`, `AUREX_COOKIE_SECURE=false`, and `AUREX_TRUST_PROXY_HOPS=1`.
 - For public deployment through Caddy, set `AUREX_DOMAIN` to the DNS hostname, `PUBLIC_BASE_URL=https://<hostname>`, `AUREX_COOKIE_SECURE=true`, and `AUREX_TRUST_PROXY_HOPS=2`.
-- Replace the example WhatsApp number if it is not the correct public business number.
+- The public WhatsApp button and contact page use the director-provided number `+254732954845`; the contact page also lists the office landline `020 2080002`.
+
+Outbound enquiry emails are sent by Resend. Replies use `AUREX_REPLY_TO_EMAIL` (or `AUREX_TEAM_EMAIL` if it is blank) and are received by that mailbox's mail provider. Configure mailbox MX records separately from the website A/AAAA/CNAME records. Inbound email replies are not imported into the staff dashboard; use the Namecheap mailbox for client replies.
+
+When DNS is hosted at Namecheap, keep the website records and mail records separate. Use the VPS address for the website A/AAAA records only after a VPS is ready; preserve the MX records required by the active Namecheap mailbox. Public DNS currently shows Namecheap `eforward` MX records, so confirm an email-forwarding destination or activate a mailbox before relying on `info@aurexlaboratories.com`. In Resend, add a dedicated sending subdomain such as `send.aurexlaboratories.com`, then copy its exact SPF/DKIM records from the Resend dashboard into Namecheap Advanced DNS. Set the sender to an address at that verified subdomain, and use `info@aurexlaboratories.com` for the team inbox and reply-to once its receiving route works. Do not publish multiple SPF TXT records for one hostname or overwrite mail MX records when changing the website A/CNAME records.
 
 Never paste `.env` values into chat or source control. On Windows, restrict the file's ACL to the deployment account. On Linux, keep it readable only by the deployment operator (`chmod 600 .env`).
 

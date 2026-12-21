@@ -25,6 +25,7 @@ async function deliver(job, fetchImpl) {
       from: process.env.AUREX_FROM_EMAIL,
       to: [job.recipient],
       subject: job.subject,
+      reply_to: process.env.AUREX_REPLY_TO_EMAIL || process.env.AUREX_TEAM_EMAIL,
       text,
       html,
     }),

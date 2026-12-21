@@ -51,7 +51,7 @@ if (process.env.AUREX_RUN_DATABASE_TESTS !== "true") {
 
       const invalid = new FormData();
       invalid.set("requestKey", randomUUID());
-      invalid.set("service", "INVALID");
+      invalid.set("service", "BAD");
       const invalidResponse = await fetch(`${baseUrl}/api/aurex/enquiries`, {
         method: "POST",
         headers: { Origin: origin },
@@ -187,6 +187,7 @@ if (process.env.AUREX_RUN_DATABASE_TESTS !== "true") {
       assert.equal(mailStatus.rows.length, 3);
       assert.ok(mailStatus.rows.every((row) => row.status === "sent"));
       assert.equal(sentEmails.length, 3);
+      assert.ok(sentEmails.every((message) => message.reply_to === process.env.AUREX_TEAM_EMAIL));
 
       const audit = await pool.query(
         "SELECT action FROM audit_events WHERE enquiry_id = $1",
