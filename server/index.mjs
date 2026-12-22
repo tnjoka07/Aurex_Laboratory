@@ -129,7 +129,11 @@ const upload = multer({
 });
 
 function requireIntake(req, res, next) {
-  if (!intakeEnabled) return res.status(503).json({ error: "Online enquiries are temporarily unavailable. Please contact AUREX." });
+  if (!intakeEnabled) {
+    return res.status(503).json({
+      error: "Online enquiries are currently paused. This submission was not saved. Please contact AUREX or try again when online intake resumes.",
+    });
+  }
   next();
 }
 

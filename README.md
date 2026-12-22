@@ -50,6 +50,8 @@ When DNS is hosted at Namecheap, keep the website records and mail records separ
 
 Never paste `.env` values into chat or source control. On Windows, restrict the file's ACL to the deployment account. On Linux, keep it readable only by the deployment operator (`chmod 600 .env`).
 
+When `AUREX_INTAKE_ENABLED=false`, the API deliberately returns `503` before saving a submission. Enable it only in staging after configuring the verified Resend sender, API key, and team inbox; then rebuild the API and web containers with `docker compose up --build -d api web`. The form now reports this paused state explicitly and keeps rejected submissions editable. A network timeout remains retryable with the same idempotency key.
+
 Start the private local stack:
 
 ```sh

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { PageHero, RouteLink } from "../components/PageParts";
 import { buyerFields, destinationLabel, destinationPlaceholder, destinations, evidenceTypes, fileTypes, isGoldTransaction, materials, maxFileBytes, maxFiles, origins, originPlaceholder, principalServices, priorityDestinations, services, sourceTypes, supplierFields, tradeFields, tradeFieldKeys, transactionTypes, units, validOrigins, validWeight, verificationOptions, weightLabel, type Service, type TradeField } from "../data/enquiryFields";
-import { submitAurexEnquiry } from "../utils/enquiryApi";
+import { AurexApiError, submitAurexEnquiry } from "../utils/enquiryApi";
 
 const sections = ["Service selection", "Transaction details", "Client & company details", "Supporting documents", "Review & submit"];
 const emptyTrade = Object.fromEntries(tradeFieldKeys.map((key) => [key, ""])) as Record<TradeField, string>;
@@ -105,7 +105,12 @@ export default function EnquiryPage() {
       setMultiple(false);
       setFiles([]);
     } catch (err) {
-      setError(err instanceof Error && err.name === "Error" ? err.message : "Receipt could not be confirmed. Retry without refreshing to avoid a duplicate enquiry.");
+      if (err instanceof AurexApiError) {
+        if (err.status < 500 || err.status === 503) formStarted.current = false;
+        setError(err.message);
+      } else {
+        setError("We could not confirm whether your enquiry was received. Keep this page open and retry; the same request ID is reused to prevent a duplicate.");
+      }
     } finally { setBusy(false); }
   }
   const input = (key: keyof typeof initial, label: string, options: { required?: boolean; type?: string; maxLength?: number } = {}) =>
