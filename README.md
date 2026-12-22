@@ -40,8 +40,8 @@ The generated values are for local testing. Before production, edit `.env` in a 
 - Set `PUBLIC_BASE_URL` to the exact HTTPS website origin.
 - Set a verified `AUREX_FROM_EMAIL`, a private test/team inbox, and `RESEND_API_KEY`. Set `AUREX_REPLY_TO_EMAIL` to a mailbox that is already receiving mail (for example `info@aurexlaboratories.com`).
 - Keep `AUREX_INTAKE_ENABLED=false` until acceptance is complete.
-- For local HTTP testing, use `PUBLIC_BASE_URL=http://localhost:8080`, `AUREX_COOKIE_SECURE=false`, and `AUREX_TRUST_PROXY_HOPS=1`.
-- For public deployment through Caddy, set `AUREX_DOMAIN` to the DNS hostname, `PUBLIC_BASE_URL=https://<hostname>`, `AUREX_COOKIE_SECURE=true`, and `AUREX_TRUST_PROXY_HOPS=2`.
+- For local HTTP testing, use `AUREX_NODE_ENV=development`, `PUBLIC_BASE_URL=http://localhost:8080`, `AUREX_COOKIE_SECURE=false`, and `AUREX_TRUST_PROXY_HOPS=1`.
+- For public deployment through Caddy, set `AUREX_NODE_ENV=production`, `AUREX_DOMAIN` to the DNS hostname, `PUBLIC_BASE_URL=https://<hostname>`, `AUREX_COOKIE_SECURE=true`, and `AUREX_TRUST_PROXY_HOPS=2`.
 - The public WhatsApp button and contact page use the director-provided number `+254732954845`; the contact page also lists the office landline `020 2080002`.
 
 Outbound enquiry emails are sent by Resend. Replies use `AUREX_REPLY_TO_EMAIL` (or `AUREX_TEAM_EMAIL` if it is blank) and are received by that mailbox's mail provider. Configure mailbox MX records separately from the website A/AAAA/CNAME records. Inbound email replies are not imported into the staff dashboard; use the Namecheap mailbox for client replies.

@@ -45,7 +45,7 @@ services:
       context: .
       target: api
     environment:
-      NODE_ENV: production
+      NODE_ENV: ${AUREX_NODE_ENV:-production}
       PORT: 3000
       DATABASE_URL: postgresql://aurex_app:${AUREX_DB_PASSWORD:?Set a private runtime AUREX_DB_PASSWORD in .env}@db:5432/aurex
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env}
